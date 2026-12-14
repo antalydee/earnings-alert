@@ -23,15 +23,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: 拉取代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 安装 Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
       - name: 恢复历史数据缓存
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data
           key: earnings-cache-${{ runner.os }}-${{ github.run_id }}
@@ -45,7 +45,7 @@ jobs:
 
       - name: 上传 HTML 快照
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: earnings-html
           path: earnings.html

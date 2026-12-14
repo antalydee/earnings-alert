@@ -517,7 +517,13 @@ def main():
     if not token:
         print('[!] .env 缺少 PUSHPLUS_TOKEN'); sys.exit(2)
     title = f'财报预警：{n_near} 场临近 / 共 {n_near + n_far} 场'
-    print('推送:', json.dumps(push(token, title, content, 'html' if a.format == 'html' else 'markdown'), ensure_ascii=False))
+    resp = push(token, title, content, 'html' if a.format == 'html' else 'markdown')
+    print('推送:', json.dumps(resp, ensure_ascii=False))
+    # PushPlus 失败时仍返回 HTTP 200，错误在业务 code 里（如 905=未实名）。
+    # 必须显式检查，否则 CI 会误报成功。
+    if resp.get('code') != 200:
+        print(f'[!] 推送失败 code={resp.get("code")}: {resp.get("msg") or resp.get("data")}')
+        sys.exit(3)
 
 if __name__ == '__main__':
     main()
