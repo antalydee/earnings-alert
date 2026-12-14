@@ -1,0 +1,22 @@
+# 敏感信息：绝不提交
+.env
+.env.*
+*.key
+*.pem
+credentials.json
+secrets/
+
+# 运行产物与缓存
+data/
+earnings.html
+orders_enriched.csv
+__pycache__/
+*.py[cod]
+*.log
+logs/
+
+# 虚拟环境与系统文件
+.venv/
+venv/
+.DS_Store
+Thumbs.db

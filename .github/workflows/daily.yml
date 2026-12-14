@@ -1,0 +1,53 @@
+# 美股财报预警 · 每日定时推送
+# cron 用 UTC：北京时间 - 8 小时 = UTC
+#   0 0 * * *  -> 北京 08:00
+#   0 12 * * * -> 北京 20:00
+name: 美股财报预警
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: earnings-push
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 恢复历史数据缓存
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: earnings-cache-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            earnings-cache-${{ runner.os }}-
+
+      - name: 生成并推送财报预警
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+        run: python earnings_push.py --push --detail 7
+
+      - name: 上传 HTML 快照
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: earnings-html
+          path: earnings.html
+          if-no-files-found: ignore
+          retention-days: 14
