@@ -38,9 +38,9 @@ exclude:
 
 # 由用户本人在 GitHub 网页填写，值不写在这里
 secrets:
-  - name: "PUSHPLUS_TOKEN"
-    desc: "PushPlus 微信推送 token"
-    source: "https://www.pushplus.plus 微信扫码登录后复制"
+  - name: "SERVERCHAN_SENDKEY"
+    desc: "Server酱 微信推送 SendKey"
+    source: "https://sct.ftqq.com 注册登录后在控制台复制 SendKey"
 
 repo_settings:
   actions_write_permission: true

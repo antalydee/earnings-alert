@@ -77,9 +77,9 @@ git remote add origin https://github.com/<你的用户名>/earnings-alert.git
 git push -u origin main
 ```
 
-### 2. 拿 PushPlus token
+### 2. 拿 Server酱 SendKey
 
-去 https://www.pushplus.plus 微信扫码登录 → 复制你的 token（`SCT...` 或 32 位十六进制）。
+去 https://sct.ftqq.com 注册登录（微信扫码）→ 控制台复制 **SendKey** → 在控制台扫码绑定微信（不绑定收不到消息）。免费额度每天 5 条，本工具每天只发 2 条，够用。
 
 ### 3. 配置 Secret（**关键**）
 
@@ -87,9 +87,11 @@ git push -u origin main
 
 | Name | Value |
 |---|---|
-| `PUSHPLUS_TOKEN` | 你的 PushPlus token |
+| `SERVERCHAN_SENDKEY` | 你的 Server酱 SendKey |
 
 > ⚠️ **绝对不要把 token 写进代码或 `.env` 提交**。公开仓库里任何明文 token 都会在几分钟内被扫描机器人抓走。
+
+> 也兼容 PushPlus：配置 `PUSHPLUS_TOKEN`（且不配 `SERVERCHAN_SENDKEY`）即自动走 PushPlus，但 PushPlus 要求账号实名认证，未实名会报 code 905。
 
 ### 4. 开启 Actions
 
@@ -141,7 +143,7 @@ on:
 
 | 限制 | 说明 |
 |---|---|
-| **PushPlus 单条 20,000 字符上限** | 内容过长会自动压缩时间轴条数（代码里有 `LIMIT=19500` 的保底），不会推失败 |
+| **推送消息长度上限** | PushPlus 单条 20,000 字符；Server酱正文为 Markdown。内容过长会自动压缩时间轴条数（代码里有 `LIMIT=19500` 的保底），不会推失败 |
 | **GitHub Actions 定时可能延迟** | 高峰期可能晚 10–30 分钟，不是准点 |
 | **仓库 60 天无活动会自动停用定时** | 每月手动跑一次，或改下代码提交一次即可恢复 |
 | **财报日期会变** | 公司改期很常见，所以每天重跑会自动更新 |

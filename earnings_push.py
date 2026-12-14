@@ -5,14 +5,15 @@
 
 数据源：Alpha Vantage 3 个月日历（免 key）+ Nasdaq 详细字段（免 key）
 监控：你在 OKX 交易过的美股品种（自动提取）+ watchlist.txt 手动补充
-推送：PushPlus（token 从 .env 读）
+推送：Server酱 Turbo（SERVERCHAN_SENDKEY）优先；设了 PUSHPLUS_TOKEN 则走 PushPlus
+凭据从环境变量或 .env 读
 
 用法：
   python earnings_push.py --dry                 # 只看，不推
   python earnings_push.py --push                # 推到微信
   python earnings_push.py --push --detail 7     # 7 天内详细，其余只列时间轴
 """
-import os, sys, json, csv, io, argparse, urllib.request
+import os, sys, json, csv, io, argparse, urllib.request, urllib.parse, urllib.error
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from datetime import datetime, timedelta, timezone
 import earnings_hist as H
@@ -472,6 +473,22 @@ def push(token, title, content, template='markdown'):
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read().decode())
 
+def push_serverchan(sendkey, title, desp):
+    """Server酱 Turbo：POST https://sctapi.ftqq.com/{sendkey}.send
+       正文只支持 Markdown（desp），不支持 HTML。成功返回 code=0。"""
+    data = urllib.parse.urlencode({'title': title, 'desp': desp}).encode('utf-8')
+    req = urllib.request.Request(f'https://sctapi.ftqq.com/{sendkey}.send',
+                                 data=data, headers=UA, method='POST')
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        # 无效 key 等错误返回 HTTP 4xx，body 里可能带 JSON 错误信息
+        try:
+            return json.loads(e.read().decode('utf-8', 'ignore'))
+        except Exception:
+            return {'code': e.code, 'message': str(e.reason)}
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--detail', type=int, default=7, help='多少天内给详细信息')
@@ -513,17 +530,27 @@ def main():
     if a.dry or not a.push:
         print('[dry-run] 未推送。加 --push 才会发到微信')
         return
-    token = os.environ.get('PUSHPLUS_TOKEN', '').strip()
-    if not token:
-        print('[!] .env 缺少 PUSHPLUS_TOKEN'); sys.exit(2)
     title = f'财报预警：{n_near} 场临近 / 共 {n_near + n_far} 场'
-    resp = push(token, title, content, 'html' if a.format == 'html' else 'markdown')
-    print('推送:', json.dumps(resp, ensure_ascii=False))
-    # PushPlus 失败时仍返回 HTTP 200，错误在业务 code 里（如 905=未实名）。
-    # 必须显式检查，否则 CI 会误报成功。
-    if resp.get('code') != 200:
-        print(f'[!] 推送失败 code={resp.get("code")}: {resp.get("msg") or resp.get("data")}')
-        sys.exit(3)
+    skey = os.environ.get('SERVERCHAN_SENDKEY', '').strip()
+    token = os.environ.get('PUSHPLUS_TOKEN', '').strip()
+    if skey:
+        # Server酱只吃 Markdown，content_md 上面已按 LIMIT 截断过
+        resp = push_serverchan(skey, title, content_md)
+        print('推送(Server酱):', json.dumps(resp, ensure_ascii=False))
+        if resp.get('code') != 0:
+            print(f'[!] 推送失败 code={resp.get("code")}: {resp.get("message") or resp}')
+            sys.exit(3)
+    elif token:
+        resp = push(token, title, content, 'html' if a.format == 'html' else 'markdown')
+        print('推送(PushPlus):', json.dumps(resp, ensure_ascii=False))
+        # PushPlus 失败时仍返回 HTTP 200，错误在业务 code 里（如 905=未实名）。
+        # 必须显式检查，否则 CI 会误报成功。
+        if resp.get('code') != 200:
+            print(f'[!] 推送失败 code={resp.get("code")}: {resp.get("msg") or resp.get("data")}')
+            sys.exit(3)
+    else:
+        print('[!] 缺少推送凭据：请配置 SERVERCHAN_SENDKEY（或 PUSHPLUS_TOKEN）')
+        sys.exit(2)
 
 if __name__ == '__main__':
     main()
